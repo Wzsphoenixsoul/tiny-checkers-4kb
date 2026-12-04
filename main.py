@@ -1,11 +1,11 @@
 import json,os,sys,urllib.request,urllib.error
-U=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("no")
-F="abcdefgh"
+U=os.environ.get('MAKEFUN_ENV_URL')or sys.exit('no')
+F='abcdefgh'
 def post(p,b):
- r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={'content-type':'application/json'})
  try:
   with urllib.request.urlopen(r)as q:return json.load(q)
- except urllib.error.HTTPError as e:sys.exit(f"{p} HTTP {e.code} {e.read().decode()}")
+ except urllib.error.HTTPError as e:sys.exit(f'{p} HTTP {e.code} {e.read().decode()}')
 def bd(pos):
  d={};s=pos.split()[0]
  for i,ch in enumerate(s):d[F[(i%4)*2+(i//4)%2]+str(i//4+1)]=ch
@@ -92,7 +92,7 @@ def pick(pos,legal,me,game):
   if v<best:best=v;bm=m
  return bm
 while 1:
- g=post("/game",{})
- if g["status"]=="done":break
- g=post("/move",{"game":g['game'],"move":pick(g['position'],g['legal_moves'],g['colour'],g['game'])})
- if g.get('wins')is not None:print(f"{g['wins']}w {g['draws']}d {g['losses']}l")
+ g=post('/game',{})
+ if g['status']=='done':break
+ g=post('/move',{'game':g['game'],'move':pick(g['position'],g['legal_moves'],g['colour'],g['game'])})
+ if g.get('wins')is not None:print(f'{g['wins']}w {g['draws']}d {g['losses']}l')
