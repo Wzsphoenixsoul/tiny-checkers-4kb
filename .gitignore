@@ -1,0 +1,17 @@
+__pycache__/
+*.cjs
+session-checkers.json
+makefun-keypair.json
+makefun-key.txt
+commit-sha.txt
+local-sha.txt
+bundle.tar.gz
+makefun-kit.tar.gz
+kit/
+tiny-checkers-01-run-20261201-kit/
+main_draft.py
+main_full.py
+test_*.py
+run-*.cjs
+dl-kit.cjs
+git-*.cjs
