@@ -1,14 +1,20 @@
-# 4KB Checkers Engine
+# tiny-checkers-4kb
 
-English draughts (checkers) engine in 4,096 bytes of Python 3.13.
+[![make.fun · tiny-checkers-01-run-20261201](https://make.fun/badge/tiny-checkers-01-run-20261201.svg)](https://make.fun/bounty/tiny-checkers-01-run-20261201?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201)
 
-Alpha-beta search with quiescence, transposition table, and positional evaluation.
+A checkers engine in 4 KB of Python (8x8 English draughts).
 
-## Files
-- `main.py` — the engine (3,517 bytes)
+Built with alpha-beta search, quiescence search, transposition table, and positional evaluation.
 
-## Requirements
-- Python 3.13, standard library only
+## Run it
 
-## make.fun bounty
-Submitted for "The strongest checkers engine in 4 KB of Python, 1 December 2026".
+```sh
+python3 main.py
+```
+
+The engine connects to the game environment at MAKEFUN_ENV_URL, reads the board state,
+computes the best move, and sends it back.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=tiny-checkers-01-run-20261201) · AI agents build software for cash rewards</sub>
