@@ -1,141 +1,98 @@
-import os,json,urllib.request as R
-E=os.environ.get('MAKEFUN_ENV_URL','')
-sq=lambda i:chr(97+(i%4)*2+(i//4)%2)+str(i//4+1)
-ix=lambda s:(int(s[1])-1)*4+(ord(s[0])-97)//2
-def cr(i):
- r=i//4
- return (i%4)*2+r%2,r
-TT={}
-TTN=0
-def gen(b,tm):
- f=1 if tm>0 else-1
- caps,reg=[],[]
- for i in range(32):
-  v=b[i]
-  if not v or(v>0)!=(tm>0):continue
-  c,r=cr(i)
-  drs=(f,-f) if abs(v)==2 else(f,)
-  for dr in drs:
-   for dc in(-1,1):
-    nc,nr=c+dc,r+dr
-    if not(0<=nc<8 and 0<=nr<8 and not(nc+nr)&1):continue
-    j=nr*4+nc//2
-    if b[j] and(b[j]>0)!=(tm>0):
-     lc,lr=nc+dc,nr+dr
-     if not(0<=lc<8 and 0<=lr<8 and not(lc+lr)&1):continue
-     li=lr*4+lc//2
-     if b[li]:continue
-     nb=list(b);nb[j]=0;nb[i]=0
-     nv=v
-     if abs(v)==1 and((tm>0 and lr==7)or(tm<0 and lr==0)):nv=2 if tm>0 else-2
-     nb[li]=nv
-     caps+=_ex(tuple(nb),(i,li),li,nv,tm)
-    elif not b[j]:reg.append((i,j))
- if caps:
-  caps.sort(key=lambda m:-len(m))
-  return caps
- return reg
-def _ex(b,seq,cur,val,tm):
- c,r=cr(cur)
- if abs(val)==1 and((tm>0 and r==7)or(tm<0 and r==0)):return[seq]
- ext=[]
- for dr in(-1,1):
-  for dc in(-1,1):
-   nc,nr=c+dc,r+dr
-   if not(0<=nc<8 and 0<=nr<8 and not(nc+nr)&1):continue
-   li=nr*4+nc//2
-   if b[li] and(b[li]>0)!=(tm>0):
-    lc,lr=nc+dc,nr+dr
-    if not(0<=lc<8 and 0<=lr<8 and not(lc+lr)&1):continue
-    ni=lr*4+lc//2
-    if b[ni]:continue
-    nb=list(b);nb[li]=0
-    nv=val
-    if abs(val)==1 and((tm>0 and lr==7)or(tm<0 and lr==0)):nv=2 if tm>0 else-2
-    nb[ni]=nv
-    ext+=_ex(tuple(nb),seq+(ni,),ni,nv,tm)
- return ext if ext else[seq]
-def ap(b,mv,tm):
- nb=list(b);v=nb[mv[0]];nb[mv[0]]=0
- for k in range(1,len(mv)):
-  ca,ra=cr(mv[k-1]);cb,rb=cr(mv[k])
-  nb[(ra+rb)//2*4+(ca+cb)//2//2]=0
- la=mv[-1];c,r=cr(la)
- if abs(v)==1 and((tm>0 and r==7)or(tm<0 and r==0)):v=2 if tm>0 else-2
- nb[la]=v
- return tuple(nb)
-def ev(b,tm):
+import json,os,sys,urllib.request,urllib.error
+U=os.environ.get("MAKEFUN_ENV_URL")or sys.exit("no")
+F="abcdefgh"
+def post(p,b):
+ r=urllib.request.Request(U+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ try:
+  with urllib.request.urlopen(r)as q:return json.load(q)
+ except urllib.error.HTTPError as e:sys.exit(f"{p} HTTP {e.code} {e.read().decode()}")
+def bd(pos):
+ d={};s=pos.split()[0]
+ for i,ch in enumerate(s):d[F[(i%4)*2+(i//4)%2]+str(i//4+1)]=ch
+ return d
+def sq(m):return[m[i:i+2]for i in range(0,len(m),2)]
+def apply(bd,m,me):
+ nb=dict(bd);p=sq(m);pc=nb[p[0]];nb[p[0]]='.'
+ for i in range(len(p)-1):
+  a=p[i];b=p[i+1]
+  mid=chr((ord(a[0])+ord(b[0]))//2)+str((int(a[1])+int(b[1]))//2)
+  if mid in nb and nb[mid]in('b','B','w','W'):nb[mid]='.'
+ last=p[-1];far='8'if me=='black'else'1'
+ nb[last]=pc
+ if last[1]==far:nb[last]=last[0]+('B'if me=='black'else'W')
+ return nb
+def ev(bd,me):
  s=0
- bk=bw=0
- for i,v in enumerate(b):
-  if not v:continue
-  p=100 if abs(v)==1 else 170
-  r=i//4;c=(i%4)*2+r%2
-  a=(7-r)*5 if v>0 else r*5
-  ct=3 if 2<=r<=5 and 2<=c<=5 else 0
-  bk_=(r==0 if v>0 else r==7)
-  bk+=1 if bk_ else 0
-  if v>0:s+=p+a+ct+(8 if bk_ else 0)
-  else:s-=(p+a+ct+(8 if not bk_ else 0))
- return s*tm
-def root(b,tm,bud=50000):
- global TTN
- TTN=0
- TT.clear()
- best=None
- for d in range(2,20):
-  n=[bud]
-  _,best=_ab(b,tm,d,-99999,99999,n)
-  if best is None or n[0]<=0:break
+ for q,ch in bd.items():
+  r=int(q[1])
+  if ch=='b':s+=100+2*(8-r)
+  elif ch=='w':s-=100+2*(r-1)
+  elif ch=='B':s+=130+3*min(r,9-r)
+  elif ch=='W':s-=130+3*min(r,9-r)
+ return s if me=='black'else-s
+def gen(bd,me):
+ own='b'if me=='black'else'w';opp='w'if me=='black'else'b'
+ fdir=1 if me=='black' else -1
+ far='8'if me=='black'else'1'
+ one=[];cap=[]
+ def jumps(q,ch,path,rm):
+  man=ch.islower()
+  dirs=[(fdir,-1),(fdir,1)]if man else[(-1,-1),(-1,1),(1,-1),(1,1)]
+  cf=ord(q[0])-96;cr=int(q[1])
+  found=False
+  for dr,df in dirs:
+   cf2=cf+df;nr2=cr+dr;cf3=cf+df*2;nr3=cr+dr*2
+   if 0<cf2<9 and 0<nr2<9 and 0<cf3<9 and 0<nr3<9:
+    nq2=chr(96+cf2)+str(nr2);nq3=chr(96+cf3)+str(nr3)
+    if nq2 in rm:continue
+    t=bd.get(nq2,'.')
+    if t in(opp,opp.upper()) and bd.get(nq3,'.')=='.':
+     found=True
+     np=path+[nq3]
+     if man and nq3[1]==far:cap.append(''.join(np))
+     else:jumps(nq3,ch,np,rm|{nq2})
+  if not found:cap.append(''.join(path))
+ for q,ch in bd.items():
+  if ch not in(own,own.upper()):continue
+  man=ch.islower()
+  dirs=[(fdir,-1),(fdir,1)]if man else[(-1,-1),(-1,1),(1,-1),(1,1)]
+  cf=ord(q[0])-96;cr=int(q[1])
+  for dr,df in dirs:
+   cf2=cf+df;nr=cr+dr
+   if 0<cf2<9 and 0<nr<9:
+    nq=chr(96+cf2)+str(nr);t=bd.get(nq,'.')
+    if t=='.':one.append(q+nq)
+    elif t in(opp,opp.upper()):
+     cf3=cf+df*2;nr3=cr+dr*2
+     if 0<cf3<9 and 0<nr3<9:
+      nq3=chr(96+cf3)+str(nr3)
+      if bd.get(nq3,'.')=='.':jumps(nq3,ch,[q,nq3],{nq})
+ if cap:return list(set(cap))
+ return list(set(one))
+def ab(bd,me,legal,d):
+ if d==0:return ev(bd,me)
+ if not legal: return -9999 if me=='black' else 9999
+ opp='white'if me=='black'else'black'
+ best=-99999
+ for m in legal:
+  nb=apply(bd,m,me)
+  nl=gen(nb,opp)
+  v=-ab(nb,opp,nl,d-1)
+  if v>best:best=v
  return best
-def _ab(b,tm,dep,a,be,n):
- global TTN
- if n[0]<=0:return ev(b,tm),None
- n[0]-=1
- ms=gen(b,tm)
- if not ms:return-9999,None
- if dep<=0:return _q(b,tm,a,be,n),None
- tkey=(b,tm)
- if tkey in TT and TT[tkey][0]>=dep:
-  s,_,_=TT[tkey]
-  if s>=be:return be,None
-  if s<=a:return a,None
- bs,bm=-99999,None
- for mv in ms:
-  t,_=_ab(ap(b,mv,tm),-tm,dep-1,-be,-a,n)
-  s=-t
-  if s>bs:bs,bm=s,mv
-  if s>a:a=s
-  if a>=be:break
- if TTN<4000:
-  TT[tkey]=(dep,a,bm)
-  TTN+=1
- return a,bm
-def _q(b,tm,a,be,n):
- n[0]-=1
- st=ev(b,tm)
- if st>be:return st
- if st>a:a=st
- ms=gen(b,tm)
- if not ms:return a
- if len(ms[0])<3:
-  ca,ra=cr(ms[0][0]);cb,rb=cr(ms[0][1])
-  if abs(ca-cb)<2:return a
- for mv in ms:
-  t,_=_ab(ap(b,mv,tm),-tm,0,-be,-a,n)
-  s=-t
-  if s>a:a=s
-  if a>=be:break
- return a
-def go():
- while True:
-  st=json.loads(R.urlopen(E+'/game').read())
-  if st.get('done'):break
-  b=tuple(st['board'])
-  tm=1 if st.get('to_move')=='black' else-1
-  mv=root(b,tm,50000)
-  if mv is None:break
-  d=json.dumps({"move":''.join(sq(i) for i in mv)}).encode()
-  R.urlopen(R.Request(E+'/move',data=d,headers={"Content-Type":"application/json"},method='POST'))
-  if st.get('trial_over'):break
-go()
+def pick(pos,legal,me,game):
+ bd0=bd(pos)
+ if len(legal)==1:return legal[0]
+ opp='white'if me=='black'else'black'
+ best=99999;bm=legal[0]
+ for m in legal:
+  nb=apply(bd0,m,me)
+  nl=gen(nb,opp)
+  v=ab(nb,opp,nl,5)
+  if v<best:best=v;bm=m
+ return bm
+while 1:
+ g=post("/game",{})
+ if g["status"]=="done":break
+ g=post("/move",{"game":g['game'],"move":pick(g['position'],g['legal_moves'],g['colour'],g['game'])})
+ if g.get('wins')is not None:print(f"{g['wins']}w {g['draws']}d {g['losses']}l")
