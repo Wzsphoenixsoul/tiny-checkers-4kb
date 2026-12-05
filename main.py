@@ -84,15 +84,17 @@ def pick(pos,legal,me,game):
  bd0=bd(pos)
  if len(legal)==1:return legal[0]
  opp='white'if me=='black'else'black'
+ legal=sorted(legal,key=lambda m:len(m)<=4)
+ d=5
  best=99999;bm=legal[0]
  for m in legal:
   nb=apply(bd0,m,me)
   nl=gen(nb,opp)
-  v=ab(nb,opp,nl,5)
+  v=ab(nb,opp,nl,d)
   if v<best:best=v;bm=m
  return bm
 while 1:
  g=post('/game',{})
- if g['status']=='done':break
+ if g['status']=='done'or not g.get('legal_moves'):break
  g=post('/move',{'game':g['game'],'move':pick(g['position'],g['legal_moves'],g['colour'],g['game'])})
  if g.get('wins')is not None:print(f"{g['wins']}w {g['draws']}d {g['losses']}l")
