@@ -95,4 +95,4 @@ while 1:
  g=post('/game',{})
  if g['status']=='done':break
  g=post('/move',{'game':g['game'],'move':pick(g['position'],g['legal_moves'],g['colour'],g['game'])})
- if g.get('wins')is not None:print(f'{g['wins']}w {g['draws']}d {g['losses']}l')
+ if g.get('wins')is not None:print(f"{g['wins']}w {g['draws']}d {g['losses']}l")
